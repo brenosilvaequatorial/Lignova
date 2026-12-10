@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora Operacional — Proporcionalização, Acúmulo Art. 323 e Cálculo DS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    .copyable {
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+    .copyable:hover {
+      filter: brightness(0.96);
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    }
+    .copyable:active {
+      transform: scale(0.97);
+    }
+
+    .prop-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: #fef9c3;
+      border: 1px solid #fcd34d;
+      border-radius: 12px;
+      height: 46px;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+    .prop-input-wrap:focus-within {
+      background: #fefce8;
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35);
+    }
+    .prop-input-wrap input[type="text"] {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 0 38px 0 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .prop-input-wrap input[type="text"].num-input {
+      font-family: 'JetBrains Mono', monospace;
+      text-align: right;
+      padding: 0 14px;
+    }
+    .cal-trigger {
+      position: absolute;
+      right: 10px;
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      color: #475569;
+      cursor: pointer;
+      font-size: 15px;
+      transition: background-color 0.15s;
+    }
+    .cal-trigger:hover {
+      background: rgba(15, 23, 42, 0.08);
+    }
+    .cal-trigger input[type="date"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Cabeçalho Principal -->
+  <header class="bg-slate-900 text-white shadow-md border-b-4 border-amber-400">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div class="flex flex-col items-start">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 id="headerMainTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Proporcionalização de Consumo</h1>
+            <span id="headerBadge" class="px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 rounded-full">Ligação Nova</span>
+          </div>
+          <p id="headerSubtitle" class="text-xs sm:text-sm text-slate-300 mt-1">Preencha as datas e leituras ou cole diretamente do SAP; os resultados atualizam na hora.</p>
+
+          <!-- Botões de mudar de página alinhados à esquerda abaixo do título -->
+          <nav aria-label="Seções da Calculadora" class="mt-3 inline-flex flex-wrap items-center bg-slate-800/95 p-1 rounded-xl border border-slate-700">
+            <button type="button" id="btn-tab-ligacao" onclick="selecionarAba('ligacao')" class="tab-nav-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-amber-400 text-slate-950 shadow-sm cursor-pointer">
+              Ligação Nova
+            </button>
+            <button type="button" id="btn-tab-acumulo" onclick="selecionarAba('acumulo')" class="tab-nav-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 cursor-pointer">
+              Acúmulo (Art. 323)
+            </button>
+            <button type="button" id="btn-tab-ds" onclick="selecionarAba('ds')" class="tab-nav-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 cursor-pointer">
+              Cálculo DS
+            </button>
+          </nav>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 lg:pt-1">
+          <button type="button" onclick="limparAbaAtual()" class="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-800 hover:bg-rose-950/70 text-slate-200 hover:text-rose-200 border border-slate-700 hover:border-rose-800 transition cursor-pointer" title="Limpar campos da aba atual">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+            Limpar
+          </button>
+
+          <button type="button" onclick="baixarHtmlOffline()" class="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition cursor-pointer" title="Baixar página HTML completa para uso offline">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            Baixar HTML
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+    <!-- ===================================================================== -->
+    <!-- ABA 1: LIGAÇÃO NOVA (3 QUADROS)                                       -->
+    <!-- ===================================================================== -->
+    <div id="panel-ligacao" class="tab-panel space-y-6 active">
+
+      <!-- QUADRO 1: Ligação Nova / Religação -->
+      <section id="card-ligacao-nova" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-[#0284C7] px-5 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-sky-700">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white leading-tight">
+                Ligação Nova / Religação
+              </h2>
+              <span class="text-xs font-medium text-sky-100 block">Consumo proporcional a partir da data de ligação</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700 rounded-full px-4 py-1.5">
+            <label for="in-b1" class="text-xs font-extrabold uppercase tracking-wider text-amber-400">IN:</label>
+            <input type="text" id="in-b1" placeholder="49996178 MA" class="bg-transparent text-xs font-mono font-bold text-white placeholder-slate-400 focus:outline-none w-36 text-center leading-normal" value="123456 - MA">
+          </div>
+
+          <div class="no-export flex items-center gap-2">
+            <button type="button" onclick="limparQuadro('card-ligacao-nova', 'b1')" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-slate-800/90 hover:bg-rose-900/80 text-slate-100 hover:text-rose-100 border border-slate-700/80 shadow-xs transition cursor-pointer" title="Limpar campos apenas deste quadro">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+              Limpar Campos
+            </button>
+            <button type="button" onclick="exportarCardPNG('card-ligacao-nova', 'Ligacao_Nova_Religacao', 'in-b1')" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+              </svg>
+              Baixar Imagem
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Data leitura atual</label>
+                <div class="prop-input-wrap">
+                  <input type="text" id="b1-dt-atual" value="18/11/2021" placeholder="DD/MM/AAAA" oninput="maskDate(this); calcB1();" onblur="normDate(this); calcB1();">
+                  <span class="cal-trigger">📅<input type="date" onchange="syncDate(this, 'b1-dt-atual'); calcB1();" value=""></span>
+                </div>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Leitura atual</label>
+                <div class="prop-input-wrap">
+                  <input type="text" class="num-input" id="b1-leit-atual" value="3.556" oninput="maskInt(this); calcB1();">
+                </div>
+              </div>
+
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Data leitura anterior</label>
+                <div class="prop-input-wrap">
+                  <input type="text" id="b1-dt-ant" value="08/10/2021" placeholder="DD/MM/AAAA" oninput="maskDate(this); calcB1();" onblur="normDate(this); calcB1();">
+                  <span class="cal-trigger">📅<input type="date" onchange="syncDate(this, 'b1-dt-ant'); calcB1();" value=""></span>
+                </div>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Leitura anterior</label>
+                <div class="prop-input-wrap">
+                  <input type="text" class="num-input" id="b1-leit-ant" value="3.450" oninput="maskInt(this); calcB1();">
+                </div>
+              </div>
+
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Data ligação</label>
+                <div class="prop-input-wrap">
+                  <input type="text" id="b1-dt-lig" value="12/11/2021" placeholder="DD/MM/AAAA" oninput="maskDate(this); calcB1();" onblur="normDate(this); calcB1();">
+                  <span class="cal-trigger">📅<input type="date" onchange="syncDate(this, 'b1-dt-lig'); calcB1();" value=""></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 space-y-3">
+              <div class="rounded-2xl border-2 border-emerald-500 overflow-hidden shadow-sm bg-white">
+                <div class="bg-emerald-600 px-4 py-2 flex items-center justify-between text-white text-xs font-extrabold uppercase tracking-wider">
+                  <span>Resultado Principal</span>
+                  <span class="no-export bg-emerald-700/80 px-2.5 py-0.5 rounded-md text-[11px]">Clique p/ copiar</span>
+                </div>
+                <div class="p-4 bg-emerald-50/50 flex items-center justify-between gap-4">
+                  <div class="min-w-0">
+                    <span class="text-sm font-bold text-emerald-950 block">Consumo proporcional (kWh)</span>
+                    <span class="text-xs text-slate-600 font-medium block mt-0.5">
+                      Valor exato: <button type="button" onclick="copiarValor('b1-res-total-exato', 'Consumo exato')" id="b1-res-total-exato" class="copyable font-mono font-bold text-slate-800 underline decoration-dotted">15,51</button>
+                    </span>
+                  </div>
+                  <button type="button" onclick="copiarValor('b1-res-total', 'Consumo proporcional')" id="b1-res-total" class="copyable shrink-0 font-mono text-2xl sm:text-3xl font-extrabold text-emerald-700 bg-emerald-100 px-5 py-2 rounded-xl border border-emerald-300 shadow-2xs leading-normal">16</button>
+                </div>
+              </div>
+
+              <div class="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-200 text-sm bg-white">
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Dias entre leituras</span>
+                  <button type="button" onclick="copiarValor('b1-res-dias', 'Dias entre leituras')" id="b1-res-dias" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">41</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Consumo entre leituras (kWh)</span>
+                  <button type="button" onclick="copiarValor('b1-res-cons', 'Consumo intervalo')" id="b1-res-cons" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">106</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Média por dia (kWh)</span>
+                  <button type="button" onclick="copiarValor('b1-res-media', 'Média diária')" id="b1-res-media" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">2,59</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 bg-sky-50/50 hover:bg-sky-50">
+                  <span class="font-semibold text-sky-950">Dias a cobrar (leitura − ligação)</span>
+                  <button type="button" onclick="copiarValor('b1-res-dias-cob', 'Dias a cobrar')" id="b1-res-dias-cob" class="copyable shrink-0 font-mono font-extrabold text-sky-900 bg-sky-100 px-3.5 py-1 rounded-lg border border-sky-200 leading-normal">6</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUADRO 2: Reativação de Medidor -->
+      <section id="card-reativacao-medidor" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-[#0284C7] px-5 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-sky-700">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white leading-tight">
+                Reativação de Medidor
+              </h2>
+              <span class="text-xs font-medium text-sky-100 block">Consumo proporcional a partir da data de reativação</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700 rounded-full px-4 py-1.5">
+            <label for="in-b2" class="text-xs font-extrabold uppercase tracking-wider text-amber-400">IN:</label>
+            <input type="text" id="in-b2" placeholder="49996178 MA" class="bg-transparent text-xs font-mono font-bold text-white placeholder-slate-400 focus:outline-none w-36 text-center leading-normal" value="">
+          </div>
+
+          <div class="no-export flex items-center gap-2">
+            <button type="button" onclick="limparQuadro('card-reativacao-medidor', 'b2')" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-slate-800/90 hover:bg-rose-900/80 text-slate-100 hover:text-rose-100 border border-slate-700/80 shadow-xs transition cursor-pointer" title="Limpar campos apenas deste quadro">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+              Limpar Campos
+            </button>
+            <button type="button" onclick="exportarCardPNG('card-reativacao-medidor', 'Reativacao_Medidor', 'in-b2')" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+              </svg>
+              Baixar Imagem
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Data leitura atual</label>
+                <div class="prop-input-wrap">
+                  <input type="text" id="b2-dt-atual" value="18/11/2021" placeholder="DD/MM/AAAA" oninput="maskDate(this); calcB2();" onblur="normDate(this); calcB2();">
+                  <span class="cal-trigger">📅<input type="date" onchange="syncDate(this, 'b2-dt-atual'); calcB2();" value=""></span>
+                </div>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Leitura atual</label>
+                <div class="prop-input-wrap">
+                  <input type="text" class="num-input" id="b2-leit-atual" value="3.556" oninput="maskInt(this); calcB2();">
+                </div>
+              </div>
+
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Data leitura anterior</label>
+                <div class="prop-input-wrap">
+                  <input type="text" id="b2-dt-ant" value="08/10/2021" placeholder="DD/MM/AAAA" oninput="maskDate(this); calcB2();" onblur="normDate(this); calcB2();">
+                  <span class="cal-trigger">📅<input type="date" onchange="syncDate(this, 'b2-dt-ant'); calcB2();" value=""></span>
+                </div>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Leitura anterior</label>
+                <div class="prop-input-wrap">
+                  <input type="text" class="num-input" id="b2-leit-ant" value="3.450" oninput="maskInt(this); calcB2();">
+                </div>
+              </div>
+
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Data reativação</label>
+                <div class="prop-input-wrap">
+                  <input type="text" id="b2-dt-reat" value="12/11/2021" placeholder="DD/MM/AAAA" oninput="maskDate(this); calcB2();" onblur="normDate(this); calcB2();">
+                  <span class="cal-trigger">📅<input type="date" onchange="syncDate(this, 'b2-dt-reat'); calcB2();" value=""></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 space-y-3">
+              <div class="rounded-2xl border-2 border-emerald-500 overflow-hidden shadow-sm bg-white">
+                <div class="bg-emerald-600 px-4 py-2 flex items-center justify-between text-white text-xs font-extrabold uppercase tracking-wider">
+                  <span>Resultado Principal</span>
+                  <span class="no-export bg-emerald-700/80 px-2.5 py-0.5 rounded-md text-[11px]">Clique p/ copiar</span>
+                </div>
+                <div class="p-4 bg-emerald-50/50 flex items-center justify-between gap-4">
+                  <div class="min-w-0">
+                    <span class="text-sm font-bold text-emerald-950 block">Consumo proporcional (kWh)</span>
+                    <span class="text-xs text-slate-600 font-medium block mt-0.5">
+                      Valor exato: <button type="button" onclick="copiarValor('b2-res-total-exato', 'Consumo exato')" id="b2-res-total-exato" class="copyable font-mono font-bold text-slate-800 underline decoration-dotted">15,51</button>
+                    </span>
+                  </div>
+                  <button type="button" onclick="copiarValor('b2-res-total', 'Consumo proporcional')" id="b2-res-total" class="copyable shrink-0 font-mono text-2xl sm:text-3xl font-extrabold text-emerald-700 bg-emerald-100 px-5 py-2 rounded-xl border border-emerald-300 shadow-2xs leading-normal">16</button>
+                </div>
+              </div>
+
+              <div class="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-200 text-sm bg-white">
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Dias entre leituras</span>
+                  <button type="button" onclick="copiarValor('b2-res-dias', 'Dias entre leituras')" id="b2-res-dias" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">41</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Consumo entre leituras (kWh)</span>
+                  <button type="button" onclick="copiarValor('b2-res-cons', 'Consumo intervalo')" id="b2-res-cons" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">106</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Média por dia (kWh)</span>
+                  <button type="button" onclick="copiarValor('b2-res-media', 'Média diária')" id="b2-res-media" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">2,59</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 bg-sky-50/50 hover:bg-sky-50">
+                  <span class="font-semibold text-sky-950">Dias a cobrar (leitura − reativação)</span>
+                  <button type="button" onclick="copiarValor('b2-res-dias-cob', 'Dias a cobrar')" id="b2-res-dias-cob" class="copyable shrink-0 font-mono font-extrabold text-sky-900 bg-sky-100 px-3.5 py-1 rounded-lg border border-sky-200 leading-normal">6</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUADRO 3: Proporcionalização por Dias Faturados -->
+      <section id="card-proporcional-faturados" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-[#0284C7] px-5 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-sky-700">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white leading-tight">
+                Proporcionalização por Dias Faturados
+              </h2>
+              <span class="text-xs font-medium text-sky-100 block">Média diária multiplicada pelos dias faturados</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700 rounded-full px-4 py-1.5">
+            <label for="in-b3" class="text-xs font-extrabold uppercase tracking-wider text-amber-400">IN:</label>
+            <input type="text" id="in-b3" placeholder="49996178 MA" class="bg-transparent text-xs font-mono font-bold text-white placeholder-slate-400 focus:outline-none w-36 text-center leading-normal" value="">
+          </div>
+
+          <div class="no-export flex items-center gap-2">
+            <button type="button" onclick="limparQuadro('card-proporcional-faturados', 'b3')" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-slate-800/90 hover:bg-rose-900/80 text-slate-100 hover:text-rose-100 border border-slate-700/80 shadow-xs transition cursor-pointer" title="Limpar campos apenas deste quadro">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+              Limpar Campos
+            </button>
+            <button type="button" onclick="exportarCardPNG('card-proporcional-faturados', 'Proporcional_Dias_Faturados', 'in-b3')" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+              </svg>
+              Baixar Imagem
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Data leitura atual</label>
+                <div class="prop-input-wrap">
+                  <input type="text" id="b3-dt-atual" value="16/12/2021" placeholder="DD/MM/AAAA" oninput="maskDate(this); calcB3();" onblur="normDate(this); calcB3();">
+                  <span class="cal-trigger">📅<input type="date" onchange="syncDate(this, 'b3-dt-atual'); calcB3();" value=""></span>
+                </div>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Leitura atual</label>
+                <div class="prop-input-wrap">
+                  <input type="text" class="num-input" id="b3-leit-atual" value="3.675" oninput="maskInt(this); calcB3();">
+                </div>
+              </div>
+
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Data leitura anterior</label>
+                <div class="prop-input-wrap">
+                  <input type="text" id="b3-dt-ant" value="03/11/2021" placeholder="DD/MM/AAAA" oninput="maskDate(this); calcB3();" onblur="normDate(this); calcB3();">
+                  <span class="cal-trigger">📅<input type="date" onchange="syncDate(this, 'b3-dt-ant'); calcB3();" value=""></span>
+                </div>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Leitura anterior</label>
+                <div class="prop-input-wrap">
+                  <input type="text" class="num-input" id="b3-leit-ant" value="3.556" oninput="maskInt(this); calcB3();">
+                </div>
+              </div>
+
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Dias faturados</label>
+                <div class="prop-input-wrap">
+                  <input type="text" class="num-input" id="b3-dias-fat" value="30" oninput="maskInt(this); calcB3();">
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 space-y-3">
+              <div class="rounded-2xl border-2 border-emerald-500 overflow-hidden shadow-sm bg-white">
+                <div class="bg-emerald-600 px-4 py-2 flex items-center justify-between text-white text-xs font-extrabold uppercase tracking-wider">
+                  <span>Resultado Principal</span>
+                  <span class="no-export bg-emerald-700/80 px-2.5 py-0.5 rounded-md text-[11px]">Clique p/ copiar</span>
+                </div>
+                <div class="p-4 bg-emerald-50/50 flex items-center justify-between gap-4">
+                  <div class="min-w-0">
+                    <span class="text-sm font-bold text-emerald-950 block">Consumo proporcional (kWh)</span>
+                  </div>
+                  <button type="button" onclick="copiarValor('b3-res-total', 'Consumo proporcional')" id="b3-res-total" class="copyable shrink-0 font-mono text-2xl sm:text-3xl font-extrabold text-emerald-700 bg-emerald-100 px-5 py-2 rounded-xl border border-emerald-300 shadow-2xs leading-normal">83,02</button>
+                </div>
+              </div>
+
+              <div class="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-200 text-sm bg-white">
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Dias entre leituras</span>
+                  <button type="button" onclick="copiarValor('b3-res-dias', 'Dias entre leituras')" id="b3-res-dias" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">43</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Consumo entre leituras (kWh)</span>
+                  <button type="button" onclick="copiarValor('b3-res-cons', 'Consumo intervalo')" id="b3-res-cons" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">119</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Média por dia (kWh)</span>
+                  <button type="button" onclick="copiarValor('b3-res-media', 'Média diária')" id="b3-res-media" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">2,77</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 2: MEMÓRIA DE CÁLCULO DO ACÚMULO (ART. 323 E EG 42)               -->
+    <!-- ===================================================================== -->
+    <div id="panel-acumulo" class="tab-panel space-y-6">
+
+      <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-sm border border-slate-700 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 rounded-full">
+            Art. 323 &amp; EG 42
+          </span>
+          <span class="text-xs sm:text-sm font-semibold text-slate-200">
+            Memória de Cálculo do Acúmulo de Consumo e Reincidência
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-xl px-3 h-9">
+            <label for="numeroNotaIN" class="text-[11px] font-bold uppercase tracking-wider text-amber-300 whitespace-nowrap">
+              IN:
+            </label>
+            <input type="text" id="numeroNotaIN" placeholder="49996178 MA" class="bg-transparent text-xs font-mono font-semibold text-white placeholder-slate-400 focus:outline-none w-32 text-center" value="">
+          </div>
+
+          <button type="button" onclick="limparQuadro('panel-acumulo', 'acumulo')" class="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-800 hover:bg-rose-950/70 text-slate-200 hover:text-rose-200 border border-slate-700 hover:border-rose-800 transition cursor-pointer" title="Limpar campos apenas deste quadro">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+            Limpar Campos
+          </button>
+
+          <button type="button" onclick="baixarImagemResumo('png')" class="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer" title="Baixar relatório completo em PNG de alta nitidez para anexar no SAP">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            Baixar Imagem (Relatório SAP)
+          </button>
+        </div>
+      </div>
+
+      <!-- SEÇÃO 1: Dados de Entrada -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-[#0284C7] px-5 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-sky-700">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white">
+              1. Dados de Entrada (Leituras e Ciclo)
+            </h2>
+          </div>
+          <span class="text-xs font-semibold text-sky-100">
+            Altere qualquer campo abaixo — os cálculos atualizam instantaneamente
+          </span>
+        </div>
+
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-stretch">
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-200 transition flex flex-col justify-between h-full">
+            <label for="dataUltimaLeitura" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 leading-snug">
+              Data última leitura real (lida)
+            </label>
+            <input type="date" id="dataUltimaLeitura" value="2026-07-07" class="w-full h-10 bg-yellow-100/80 border border-amber-300 rounded-lg px-3 text-sm font-bold text-slate-900 focus:outline-none focus:bg-yellow-50">
+          </div>
+
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-200 transition flex flex-col justify-between h-full">
+            <label for="ultimaLeitura" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 leading-snug">
+              Última leitura
+            </label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="ultimaLeitura" value="7.500" placeholder="0" class="w-full h-10 bg-yellow-100/80 border border-amber-300 rounded-lg px-3 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:bg-yellow-50">
+          </div>
+
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-200 transition flex flex-col justify-between h-full">
+            <label for="dataLeituraAtual" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 leading-snug">
+              Data leitura atual
+            </label>
+            <input type="date" id="dataLeituraAtual" value="2026-11-04" class="w-full h-10 bg-yellow-100/80 border border-amber-300 rounded-lg px-3 text-sm font-bold text-slate-900 focus:outline-none focus:bg-yellow-50">
+          </div>
+
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-200 transition flex flex-col justify-between h-full">
+            <label for="leituraAtual" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 leading-snug">
+              Leitura atual
+            </label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="leituraAtual" value="21.491" placeholder="0" class="w-full h-10 bg-yellow-100/80 border border-amber-300 rounded-lg px-3 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:bg-yellow-50">
+          </div>
+
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-200 transition flex flex-col justify-between h-full">
+            <label for="diasCicloAtual" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 leading-snug">
+              Dias Ciclo Atual
+            </label>
+            <input type="number" id="diasCicloAtual" value="30" step="1" min="1" placeholder="30" class="w-full h-10 bg-yellow-100/80 border border-amber-300 rounded-lg px-3 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:bg-yellow-50">
+          </div>
+
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-200 transition flex flex-col justify-between h-full">
+            <label for="kwhFaturado" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 leading-snug">
+              kWh Faturado entre leituras
+            </label>
+            <input type="text" inputmode="numeric" autocomplete="off" id="kwhFaturado" value="0" placeholder="0" class="w-full h-10 bg-yellow-100/80 border border-amber-300 rounded-lg px-3 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:bg-yellow-50">
+          </div>
+        </div>
+
+        <div id="alertaValidacao" class="hidden mx-5 mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-sm font-medium flex items-center gap-2.5">
+          <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+          </svg>
+          <span id="textoAlertaValidacao"></span>
+        </div>
+      </section>
+
+      <!-- GRADE PRINCIPAL: Resumo do Cálculo + Blocos de Faturamento -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- COLUNA ESQUERDA (5 cols): Resumo do Cálculo -->
+        <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="bg-[#0284C7] px-5 py-3 border-b border-sky-700 flex items-center justify-between">
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white">
+              2. Resumo do Cálculo
+            </h2>
+            <span class="text-xs font-bold bg-white/15 text-white border border-white/25 px-2.5 py-0.5 rounded-full">
+              Clique p/ copiar
+            </span>
+          </div>
+
+          <div class="divide-y divide-slate-200 text-sm">
+            <div class="grid grid-cols-12 items-center px-4 py-2.5 hover:bg-slate-50 transition">
+              <div class="col-span-2 font-bold text-slate-500 text-center border-r border-slate-200 pr-2">I</div>
+              <div class="col-span-6 pl-3 font-medium text-slate-700">nº de dias entre leituras</div>
+              <div class="col-span-4 text-right">
+                <button type="button" onclick="copiarValor('val_D8', 'Nº de dias')" id="val_D8" class="copyable font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">120</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 items-center px-4 py-2.5 hover:bg-slate-50 transition">
+              <div class="col-span-2 text-center border-r border-slate-200 pr-2 text-slate-300">—</div>
+              <div class="col-span-6 pl-3 font-medium text-slate-700">consumo entre leituras</div>
+              <div class="col-span-4 text-right">
+                <button type="button" onclick="copiarValor('val_D9', 'Consumo entre leituras')" id="val_D9" class="copyable font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">13.991</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 items-center px-4 py-2.5 hover:bg-slate-50 transition">
+              <div class="col-span-2 text-center border-r border-slate-200 pr-2 text-slate-300">—</div>
+              <div class="col-span-6 pl-3 font-medium text-slate-700">consumo médio (diário)</div>
+              <div class="col-span-4 text-right">
+                <button type="button" onclick="copiarValor('val_D10', 'Consumo médio diário')" id="val_D10" class="copyable font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">116,59</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 items-center px-4 py-2.5 bg-emerald-50/60 hover:bg-emerald-50 transition">
+              <div class="col-span-2 font-bold text-emerald-800 text-center border-r border-emerald-200 pr-2">II</div>
+              <div class="col-span-6 pl-3 font-semibold text-emerald-950">consumo do mês</div>
+              <div class="col-span-4 text-right">
+                <button type="button" onclick="copiarValor('val_D11', 'Consumo do mês')" id="val_D11" class="copyable font-mono font-extrabold text-white bg-emerald-600 px-3 py-1 rounded-lg shadow-xs">3.498</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 items-center px-4 py-2.5 hover:bg-slate-50 transition">
+              <div class="col-span-2 font-bold text-slate-500 text-center border-r border-slate-200 pr-2">III</div>
+              <div class="col-span-6 pl-3 font-medium text-slate-700">diferença consumo</div>
+              <div class="col-span-4 text-right">
+                <button type="button" onclick="copiarValor('val_D12', 'Diferença consumo')" id="val_D12" class="copyable font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">10.493</button>
+              </div>
+            </div>
+
+            <div id="row_IV" class="grid grid-cols-12 items-center px-4 py-2 transition bg-slate-50/30">
+              <div class="col-span-2 font-bold text-slate-500 text-center border-r border-slate-200 pr-2">IV</div>
+              <div class="col-span-10 pl-3 font-semibold text-slate-300" id="val_B13">—</div>
+            </div>
+
+            <div id="row_V" class="grid grid-cols-12 items-center px-4 py-2 transition bg-amber-50/70">
+              <div class="col-span-2 font-bold text-slate-700 text-center border-r border-slate-200 pr-2">V</div>
+              <div class="col-span-10 pl-3 font-bold text-amber-800" id="val_B14">diferença positiva</div>
+            </div>
+
+            <div class="grid grid-cols-12 items-center px-4 py-2.5 hover:bg-slate-50 transition">
+              <div class="col-span-2 font-bold text-slate-500 text-center border-r border-slate-200 pr-2">a)</div>
+              <div class="col-span-6 pl-3 font-medium text-slate-700">consumo médio período</div>
+              <div class="col-span-4 text-right">
+                <button type="button" onclick="copiarValor('val_D15', 'Consumo médio período')" id="val_D15" class="copyable font-mono font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">87,44</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 items-center px-4 py-2.5 bg-emerald-50/60 hover:bg-emerald-50 transition">
+              <div class="col-span-2 font-bold text-emerald-800 text-center border-r border-emerald-200 pr-2">b)</div>
+              <div class="col-span-6 pl-3 font-semibold text-emerald-950">valor devido 90 dias</div>
+              <div class="col-span-4 text-right">
+                <button type="button" onclick="copiarValor('val_D16', 'Valor devido 90 dias')" id="val_D16" class="copyable font-mono font-extrabold text-white bg-emerald-600 px-3 py-1 rounded-lg shadow-xs">7.870</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 items-center px-4 py-3.5 bg-slate-900 text-white">
+              <div class="col-span-8 font-extrabold text-xs sm:text-sm tracking-wide uppercase text-amber-300">
+                VALOR DO CONSUMO DO MÊS ==&gt;
+              </div>
+              <div class="col-span-4 text-right">
+                <button type="button" onclick="copiarValor('val_D18', 'Valor do consumo do mês')" id="val_D18" class="copyable font-mono text-base sm:text-lg font-extrabold text-slate-950 bg-amber-400 px-3 py-1 rounded-xl shadow">11.368</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLUNA DIREITA (7 cols): Fatura Complementar + Blocos EG 42 -->
+        <div class="lg:col-span-7 space-y-6">
+
+          <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-[#0284C7] px-5 py-3 border-b border-sky-700 flex items-center justify-between">
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white">
+                3. Informação Fatura complementar
+              </h2>
+              <span class="text-xs font-bold text-sky-100">Clique nos valores para copiar</span>
+            </div>
+
+            <div class="p-4 grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div class="rounded-xl overflow-hidden border border-sky-200 bg-sky-50/50 flex flex-col">
+                <div class="bg-sky-700 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 text-center">
+                  Data Anterior
+                </div>
+                <button type="button" onclick="copiarValor('val_G10', 'Data Anterior (Eventual)')" id="val_G10" class="copyable flex-1 py-3 px-2 text-center font-mono font-bold text-sm text-slate-900 bg-white">05.10.2026</button>
+              </div>
+
+              <div class="rounded-xl overflow-hidden border border-sky-200 bg-sky-50/50 flex flex-col">
+                <div class="bg-sky-700 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 text-center">
+                  Leitura Anterior
+                </div>
+                <button type="button" onclick="copiarValor('val_I10', 'Leitura Anterior (Eventual)')" id="val_I10" class="copyable flex-1 py-3 px-2 text-center font-mono font-extrabold text-sm text-slate-900 bg-white">13.621</button>
+              </div>
+
+              <div class="rounded-xl overflow-hidden border border-sky-200 bg-sky-50/50 flex flex-col">
+                <div class="bg-sky-700 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 text-center">
+                  Data Atual
+                </div>
+                <button type="button" onclick="copiarValor('val_K10', 'Data Atual (Eventual)')" id="val_K10" class="copyable flex-1 py-3 px-2 text-center font-mono font-bold text-sm text-slate-900 bg-white">04.11.2026</button>
+              </div>
+
+              <div class="rounded-xl overflow-hidden border border-sky-200 bg-sky-50/50 flex flex-col">
+                <div class="bg-sky-700 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 text-center">
+                  Leitura Atual
+                </div>
+                <button type="button" onclick="copiarValor('val_M10', 'Leitura Atual (Eventual)')" id="val_M10" class="copyable flex-1 py-3 px-2 text-center font-mono font-extrabold text-sm text-slate-900 bg-white">21.491</button>
+              </div>
+
+              <div class="col-span-2 sm:col-span-1 rounded-xl overflow-hidden border border-emerald-300 bg-emerald-50 flex flex-col">
+                <div class="bg-emerald-700 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1.5 text-center">
+                  Consumo
+                </div>
+                <button type="button" onclick="copiarValor('val_O10', 'Consumo (Eventual)')" id="val_O10" class="copyable flex-1 py-3 px-2 text-center font-mono font-extrabold text-base text-emerald-950 bg-emerald-100/70">7.870</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="rounded-2xl overflow-hidden shadow-md border border-slate-300 flex flex-col">
+              <div class="bg-slate-900 text-white text-center py-1.5 text-xs font-extrabold tracking-widest uppercase">
+                DADOS PARA FATURAMENTO
+              </div>
+              <div class="bg-[#4D7C90] text-white text-center min-h-[3.5rem] flex items-center justify-center py-2 px-3 text-xs sm:text-sm font-extrabold uppercase leading-snug border-b border-[#3d6475]">
+                Ajuste coletiva - EG 42 - consumo do mês + 90 dias
+              </div>
+              <div class="bg-[#F0F9FF] text-slate-900 p-4 space-y-2.5 flex-1">
+                <div class="flex items-center justify-between bg-white/90 border border-sky-200 px-3 py-2 rounded-xl shadow-2xs">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">Leitura anterior fatura</span>
+                  <button type="button" onclick="copiarValor('val_D22', 'Leitura anterior (90 dias)')" id="val_D22" class="copyable font-mono font-extrabold text-sm sm:text-base bg-slate-100 text-slate-950 border border-slate-300 px-3 py-1 rounded-lg shadow-2xs">10.124</button>
+                </div>
+
+                <div class="flex items-center justify-between bg-white/90 border border-sky-200 px-3 py-2 rounded-xl shadow-2xs">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">Leitura atual fatura</span>
+                  <button type="button" onclick="copiarValor('val_D23', 'Leitura atual (90 dias)')" id="val_D23" class="copyable font-mono font-extrabold text-sm sm:text-base bg-slate-100 text-slate-950 border border-slate-300 px-3 py-1 rounded-lg shadow-2xs">21.491</button>
+                </div>
+
+                <div class="flex items-center justify-between bg-white/90 border border-sky-200 px-3 py-2 rounded-xl shadow-2xs">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">Consumo</span>
+                  <button type="button" onclick="copiarValor('val_D24', 'Consumo (90 dias)')" id="val_D24" class="copyable font-mono font-extrabold text-sm sm:text-base bg-amber-300 text-slate-950 border border-amber-400 px-3 py-1 rounded-lg shadow-2xs">11.368</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl overflow-hidden shadow-md border border-slate-300 flex flex-col">
+              <div class="bg-slate-900 text-white text-center py-1.5 text-xs font-extrabold tracking-widest uppercase">
+                DADOS PARA FATURAMENTO
+              </div>
+              <div class="bg-[#944746] text-white text-center min-h-[3.5rem] flex items-center justify-center py-2 px-3 text-xs sm:text-sm font-extrabold uppercase leading-snug border-b border-[#7a3938]">
+                Ajuste leitura - EG 42 - 30 dias
+              </div>
+              <div class="bg-[#F0F9FF] text-slate-900 p-4 space-y-2.5 flex-1">
+                <div class="flex items-center justify-between bg-white/90 border border-sky-200 px-3 py-2 rounded-xl shadow-2xs">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">Leitura anterior fatura</span>
+                  <button type="button" onclick="copiarValor('val_H22', 'Leitura anterior (30 dias)')" id="val_H22" class="copyable font-mono font-extrabold text-sm sm:text-base bg-slate-100 text-slate-950 border border-slate-300 px-3 py-1 rounded-lg shadow-2xs">17.993</button>
+                </div>
+
+                <div class="flex items-center justify-between bg-white/90 border border-sky-200 px-3 py-2 rounded-xl shadow-2xs">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">Leitura atual fatura</span>
+                  <button type="button" onclick="copiarValor('val_H23', 'Leitura atual (30 dias)')" id="val_H23" class="copyable font-mono font-extrabold text-sm sm:text-base bg-slate-100 text-slate-950 border border-slate-300 px-3 py-1 rounded-lg shadow-2xs">21.491</button>
+                </div>
+
+                <div class="flex items-center justify-between bg-white/90 border border-sky-200 px-3 py-2 rounded-xl shadow-2xs">
+                  <span class="text-xs sm:text-sm font-bold text-slate-800">Consumo</span>
+                  <button type="button" onclick="copiarValor('val_H24', 'Consumo (30 dias)')" id="val_H24" class="copyable font-mono font-extrabold text-sm sm:text-base bg-amber-300 text-slate-950 border border-amber-400 px-3 py-1 rounded-lg shadow-2xs">3.498</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ABA 3: CÁLCULO DS                                                     -->
+    <!-- ===================================================================== -->
+    <div id="panel-ds" class="tab-panel space-y-6">
+
+      <section id="card-calculo-ds" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-[#0284C7] px-5 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-sky-700">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white leading-tight">
+                Cálculo DS
+              </h2>
+              <span class="text-xs font-medium text-sky-100 block">Fatura Final — Diferença de Consumo (90 dias)</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700 rounded-full px-4 py-1.5">
+            <label for="in-ds" class="text-xs font-extrabold uppercase tracking-wider text-amber-400">IN:</label>
+            <input type="text" id="in-ds" placeholder="49996178 MA" class="bg-transparent text-xs font-mono font-bold text-white placeholder-slate-400 focus:outline-none w-36 text-center leading-normal" value="">
+          </div>
+
+          <div class="no-export flex items-center gap-2">
+            <button type="button" onclick="limparQuadro('card-calculo-ds', 'b4')" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-slate-800/90 hover:bg-rose-900/80 text-slate-100 hover:text-rose-100 border border-slate-700/80 shadow-xs transition cursor-pointer" title="Limpar campos apenas deste quadro">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+              Limpar Campos
+            </button>
+            <button type="button" onclick="exportarCardPNG('card-calculo-ds', 'Calculo_DS', 'in-ds')" class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+              </svg>
+              Baixar Imagem
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Data leitura atual</label>
+                <div class="prop-input-wrap">
+                  <input type="text" id="b4-dt-atual" value="07/01/2021" placeholder="DD/MM/AAAA" oninput="maskDate(this); calcB4();" onblur="normDate(this); calcB4();">
+                  <span class="cal-trigger">📅<input type="date" onchange="syncDate(this, 'b4-dt-atual'); calcB4();" value=""></span>
+                </div>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Leitura atual</label>
+                <div class="prop-input-wrap">
+                  <input type="text" class="num-input" id="b4-leit-atual" value="4.001" oninput="maskInt(this); calcB4();">
+                </div>
+              </div>
+
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Data leitura anterior</label>
+                <div class="prop-input-wrap">
+                  <input type="text" id="b4-dt-ant" value="09/12/2019" placeholder="DD/MM/AAAA" oninput="maskDate(this); calcB4();" onblur="normDate(this); calcB4();">
+                  <span class="cal-trigger">📅<input type="date" onchange="syncDate(this, 'b4-dt-ant'); calcB4();" value=""></span>
+                </div>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Leitura anterior</label>
+                <div class="prop-input-wrap">
+                  <input type="text" class="num-input" id="b4-leit-ant" value="3.391" oninput="maskInt(this); calcB4();">
+                </div>
+              </div>
+
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">Dias faturados</label>
+                <div class="prop-input-wrap">
+                  <input type="text" class="num-input" id="b4-dias-fat" value="31" oninput="maskInt(this); calcB4();">
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 space-y-3">
+              <div class="rounded-2xl border-2 border-emerald-500 overflow-hidden shadow-sm bg-white">
+                <div class="bg-emerald-600 px-4 py-2 flex items-center justify-between text-white text-xs font-extrabold uppercase tracking-wider">
+                  <span>Resultado Principal</span>
+                  <span class="no-export bg-emerald-700/80 px-2.5 py-0.5 rounded-md text-[11px]">Clique p/ copiar</span>
+                </div>
+                <div class="p-4 bg-emerald-50/50 flex items-center justify-between gap-4">
+                  <div class="min-w-0">
+                    <span class="text-sm font-bold text-emerald-950 block">Consumo a cobrar (kWh)</span>
+                  </div>
+                  <button type="button" onclick="copiarValor('b4-res-total', 'Consumo a cobrar')" id="b4-res-total" class="copyable shrink-0 font-mono text-2xl sm:text-3xl font-extrabold text-emerald-700 bg-emerald-100 px-5 py-2 rounded-xl border border-emerald-300 shadow-2xs leading-normal">47,87</button>
+                </div>
+              </div>
+
+              <div class="border border-slate-200 rounded-2xl overflow-hidden divide-y divide-slate-200 text-sm bg-white">
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Dias entre leituras</span>
+                  <button type="button" onclick="copiarValor('b4-res-dias', 'Dias entre leituras')" id="b4-res-dias" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">395</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Consumo entre leituras (kWh)</span>
+                  <button type="button" onclick="copiarValor('b4-res-cons', 'Consumo intervalo')" id="b4-res-cons" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">610</button>
+                </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
+                  <span class="font-medium text-slate-700">Média por dia (kWh)</span>
+                  <button type="button" onclick="copiarValor('b4-res-media', 'Média diária')" id="b4-res-media" class="copyable shrink-0 font-mono font-bold text-slate-900 bg-slate-100 px-3.5 py-1 rounded-lg border border-slate-200 leading-normal">1,54</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center sm:flex sm:items-center sm:justify-between text-xs text-slate-500 border-t border-slate-200 mt-4">
+    <span>Calculadora Operacional — Proporcionalização, Acúmulo Art. 323 e Cálculo DS</span>
+    <span class="block sm:inline mt-1 sm:mt-0">Dica: Clique em qualquer valor calculado para copiar instantaneamente.</span>
+  </footer>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 text-sm font-semibold toast-enter hidden">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+    </svg>
+    <span id="toastMensagem">Imagem baixada com sucesso!</span>
+  </div>
+
+  <script>
+    let abaAtiva = 'ligacao';
+
+    const META_ABAS = {
+      ligacao: {
+        titulo: 'Proporcionalização de Consumo',
+        badge: 'Ligação Nova',
+        subtitulo: 'Preencha as datas e leituras ou cole diretamente do SAP; os resultados atualizam na hora.'
+      },
+      acumulo: {
+        titulo: 'Memória de Cálculo do Acúmulo de Consumo',
+        badge: 'Art. 323',
+        subtitulo: 'Calculadora operacional para faturamento de acúmulo, reincidência e Ajuste de leitura (EG 42)'
+      },
+      ds: {
+        titulo: 'Proporcionalização de Consumo',
+        badge: 'Cálculo DS',
+        subtitulo: 'Cálculo de diferença de consumo para fatura final (DS).'
+      }
+    };
+
+    function selecionarAba(aba) {
+      abaAtiva = aba;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      const painelAlvo = document.getElementById('panel-' + aba);
+      if (painelAlvo) painelAlvo.classList.add('active');
+
+      document.querySelectorAll('.tab-nav-btn').forEach(btn => {
+        btn.className = 'tab-nav-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white hover:bg-slate-700/60 cursor-pointer';
+      });
+      const btnAtivo = document.getElementById('btn-tab-' + aba);
+      if (btnAtivo) {
+        btnAtivo.className = 'tab-nav-btn px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition bg-amber-400 text-slate-950 shadow-sm cursor-pointer';
+      }
+
+      const meta = META_ABAS[aba];
+      if (meta) {
+        document.getElementById('headerMainTitle').textContent = meta.titulo;
+        document.getElementById('headerBadge').textContent = meta.badge;
+        document.getElementById('headerSubtitle').textContent = meta.subtitulo;
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    let toastTimeout = null;
+    function mostrarToast(mensagem) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMensagem').textContent = mensagem;
+      toast.classList.remove('hidden', 'toast-enter');
+      void toast.offsetWidth;
+      toast.classList.add('toast-enter');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function copiarTextoParaClipboard(texto, mensagemSucesso) {
+      const textarea = document.createElement('textarea');
+      textarea.value = texto;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        mostrarToast(mensagemSucesso || 'Copiado para a área de transferência!');
+      } catch (err) {
+        mostrarToast('Não foi possível copiar automaticamente.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copiarValor(elementId, rotulo) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      const texto = el.textContent.trim();
+      copiarTextoParaClipboard(texto, `${rotulo}: ${texto} copiado!`);
+    }
+
+    function formatarMilharString(valorBruto) {
+      const apenasDigitos = String(valorBruto ?? '').replace(/\D/g, '');
+      if (!apenasDigitos) return '';
+      const semZerosEsquerda = apenasDigitos.replace(/^0+(?=\d)/, '');
+      return semZerosEsquerda.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function extrairInteiroMilhar(valorFormatado) {
+      const limpo = String(valorFormatado ?? '').replace(/\./g, '').replace(/\D/g, '');
+      if (!limpo) return 0;
+      const num = parseInt(limpo, 10);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function formatarInteiro(valor) {
+      if (!isFinite(valor) || isNaN(valor)) return '0';
+      return Math.round(valor).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+    }
+
+    function formatarDecimal(valor) {
+      if (!isFinite(valor) || isNaN(valor)) return '0,00';
+      return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function maskDate(input) {
+      let v = input.value.replace(/\D/g, '');
+      if (v.length > 8) v = v.slice(0, 8);
+      if (v.length >= 5) v = v.replace(/^(\d{2})(\d{2})(\d{1,4})$/, '$1/$2/$3');
+      else if (v.length >= 3) v = v.replace(/^(\d{2})(\d{1,2})$/, '$1/$2');
+      input.value = v;
+    }
+
+    function normDate(input) {
+      let p = input.value.trim().replace(/[.-]/g, '/').split('/');
+      if (p.length === 3) {
+        let d = p[0].padStart(2, '0');
+        let m = p[1].padStart(2, '0');
+        let y = p[2].length === 2 ? '20' + p[2] : p[2];
+        input.value = `${d}/${m}/${y}`;
+      }
+    }
+
+    function parseDateBR(str) {
+      if (!str) return null;
+      let p = str.replace(/[.-]/g, '/').split('/');
+      if (p.length !== 3) return null;
+      let d = parseInt(p[0], 10), m = parseInt(p[1], 10) - 1, y = parseInt(p[2], 10);
+      if (y < 100) y += 2000;
+      let dt = new Date(Date.UTC(y, m, d, 12, 0, 0));
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function syncDate(nativeInput, targetId) {
+      if (!nativeInput.value) return;
+      let p = nativeInput.value.split('-');
+      if (p.length === 3) {
+        document.getElementById(targetId).value = `${p[2]}/${p[1]}/${p[0]}`;
+      }
+    }
+
+    function maskInt(input) {
+      input.value = formatarMilharString(input.value);
+    }
+
+    function calcB1() {
+      let dtA = parseDateBR(document.getElementById('b1-dt-atual').value);
+      let lA = extrairInteiroMilhar(document.getElementById('b1-leit-atual').value);
+      let dtAnt = parseDateBR(document.getElementById('b1-dt-ant').value);
+      let lAnt = extrairInteiroMilhar(document.getElementById('b1-leit-ant').value);
+      let dtLig = parseDateBR(document.getElementById('b1-dt-lig').value);
+
+      let dias = (dtA && dtAnt) ? Math.round(Math.abs(dtA - dtAnt) / 86400000) : 0;
+      let cons = lA - lAnt;
+      let media = dias > 0 ? cons / dias : 0;
+      let diasCob = (dtA && dtLig) ? Math.max(0, Math.round((dtA - dtLig) / 86400000)) : 0;
+      let total = diasCob * media;
+
+      document.getElementById('b1-res-dias').textContent = formatarInteiro(dias);
+      document.getElementById('b1-res-cons').textContent = formatarInteiro(cons);
+      document.getElementById('b1-res-media').textContent = formatarDecimal(media);
+      document.getElementById('b1-res-dias-cob').textContent = formatarInteiro(diasCob);
+      document.getElementById('b1-res-total').textContent = formatarInteiro(total);
+      const elExato = document.getElementById('b1-res-total-exato');
+      if (elExato) elExato.textContent = formatarDecimal(total);
+    }
+
+    function calcB2() {
+      let dtA = parseDateBR(document.getElementById('b2-dt-atual').value);
+      let lA = extrairInteiroMilhar(document.getElementById('b2-leit-atual').value);
+      let dtAnt = parseDateBR(document.getElementById('b2-dt-ant').value);
+      let lAnt = extrairInteiroMilhar(document.getElementById('b2-leit-ant').value);
+      let dtReat = parseDateBR(document.getElementById('b2-dt-reat').value);
+
+      let dias = (dtA && dtAnt) ? Math.round(Math.abs(dtA - dtAnt) / 86400000) : 0;
+      let cons = lA - lAnt;
+      let media = dias > 0 ? cons / dias : 0;
+      let diasCob = (dtA && dtReat) ? Math.max(0, Math.round((dtA - dtReat) / 86400000)) : 0;
+      let total = diasCob * media;
+
+      document.getElementById('b2-res-dias').textContent = formatarInteiro(dias);
+      document.getElementById('b2-res-cons').textContent = formatarInteiro(cons);
+      document.getElementById('b2-res-media').textContent = formatarDecimal(media);
+      document.getElementById('b2-res-dias-cob').textContent = formatarInteiro(diasCob);
+      document.getElementById('b2-res-total').textContent = formatarInteiro(total);
+      const elExato = document.getElementById('b2-res-total-exato');
+      if (elExato) elExato.textContent = formatarDecimal(total);
+    }
+
+    function calcB3() {
+      let dtA = parseDateBR(document.getElementById('b3-dt-atual').value);
+      let lA = extrairInteiroMilhar(document.getElementById('b3-leit-atual').value);
+      let dtAnt = parseDateBR(document.getElementById('b3-dt-ant').value);
+      let lAnt = extrairInteiroMilhar(document.getElementById('b3-leit-ant').value);
+      let diasFat = extrairInteiroMilhar(document.getElementById('b3-dias-fat').value);
+
+      let dias = (dtA && dtAnt) ? Math.round(Math.abs(dtA - dtAnt) / 86400000) : 0;
+      let cons = lA - lAnt;
+      let media = dias > 0 ? cons / dias : 0;
+      let total = diasFat * media;
+
+      document.getElementById('b3-res-dias').textContent = formatarInteiro(dias);
+      document.getElementById('b3-res-cons').textContent = formatarInteiro(cons);
+      document.getElementById('b3-res-media').textContent = formatarDecimal(media);
+      document.getElementById('b3-res-total').textContent = formatarDecimal(total);
+    }
+
+    function calcB4() {
+      let dtA = parseDateBR(document.getElementById('b4-dt-atual').value);
+      let lA = extrairInteiroMilhar(document.getElementById('b4-leit-atual').value);
+      let dtAnt = parseDateBR(document.getElementById('b4-dt-ant').value);
+      let lAnt = extrairInteiroMilhar(document.getElementById('b4-leit-ant').value);
+      let diasFat = extrairInteiroMilhar(document.getElementById('b4-dias-fat').value);
+
+      let dias = (dtA && dtAnt) ? Math.round(Math.abs(dtA - dtAnt) / 86400000) : 0;
+      let cons = lA - lAnt;
+      let media = dias > 0 ? cons / dias : 0;
+      let total = diasFat * media;
+
+      document.getElementById('b4-res-dias').textContent = formatarInteiro(dias);
+      document.getElementById('b4-res-cons').textContent = formatarInteiro(cons);
+      document.getElementById('b4-res-media').textContent = formatarDecimal(media);
+      document.getElementById('b4-res-total').textContent = formatarDecimal(total);
+    }
+
+    function dispararDownload(urlOuDataUrl, nomeArquivo, revogarUrl) {
+      const link = document.createElement('a');
+      link.href = urlOuDataUrl;
+      link.download = nomeArquivo;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      if (revogarUrl) {
+        setTimeout(() => URL.revokeObjectURL(urlOuDataUrl), 1500);
+      }
+    }
+
+    function criarPecaAlinhada(texto, opts = {}) {
+      const el = document.createElement('div');
+      el.style.display = 'flex';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = opts.align || 'center';
+      el.style.width = opts.width || '100%';
+      el.style.height = opts.height || 'auto';
+      el.style.padding = opts.padding || '0';
+      el.style.boxSizing = 'border-box';
+
+      const span = document.createElement('span');
+      span.textContent = texto;
+      span.style.display = 'block';
+      span.style.lineHeight = '1';
+      span.style.fontFamily = opts.mono ? "'JetBrains Mono', monospace" : "'Inter', sans-serif";
+      span.style.fontSize = opts.fontSize || '14px';
+      span.style.fontWeight = opts.fontWeight || '700';
+      span.style.color = opts.color || '#0f172a';
+      span.style.whiteSpace = 'nowrap';
+      span.style.transform = 'translateY(-1px)';
+
+      el.appendChild(span);
+      return el;
+    }
+
+    function desenharCardPadraoCanvas(cardId, prefixoArquivo, inputInId) {
+      const card = document.getElementById(cardId);
+      if (!card) return;
+
+      const tituloEl = card.querySelector('h2');
+      const subtituloEl = card.querySelector('h2')?.nextElementSibling;
+      const tituloCard = (tituloEl ? tituloEl.textContent : prefixoArquivo).trim().toUpperCase();
+      const subtituloCard = (subtituloEl ? subtituloEl.textContent : '').trim();
+      const inVal = (document.getElementById(inputInId)?.value || '').trim();
+
+      const camposEntrada = [];
+      card.querySelectorAll('.prop-input-wrap').forEach(wrap => {
+        const boxBloco = wrap.closest('div.bg-slate-50');
+        const lblText = (boxBloco ? boxBloco.querySelector('label')?.textContent : '').trim();
+        const inp = wrap.querySelector('input[type="text"]');
+        const val = inp ? (inp.value || '').trim() : '';
+        camposEntrada.push({
+          label: lblText || 'Campo',
+          valor: val || '—',
+          isNum: inp ? inp.classList.contains('num-input') : false
+        });
+      });
+
+      const principalSection = card.querySelector('.border-emerald-500');
+      let labelPrincipal = 'Consumo proporcional (kWh)';
+      let valorPrincipal = '0';
+      let valorExato = null;
+
+      if (principalSection) {
+        const lblP = principalSection.querySelector('.text-sm.font-bold');
+        if (lblP) labelPrincipal = lblP.textContent.trim();
+
+        const btnBig = principalSection.querySelector('button.copyable.text-2xl, button.copyable.sm\\:text-3xl, button.copyable:not([id*="exato"])');
+        if (btnBig) valorPrincipal = btnBig.textContent.trim();
+
+        const btnEx = principalSection.querySelector('[id*="total-exato"]');
+        if (btnEx) valorExato = btnEx.textContent.trim();
+      }
+
+      const secundarias = [];
+      card.querySelectorAll('.divide-y > div').forEach(row => {
+        const spans = row.querySelectorAll('span');
+        const btn = row.querySelector('button.copyable');
+        if (spans.length && btn) {
+          const isDestaque = row.className.includes('bg-sky-50');
+          secundarias.push({
+            label: spans[0].textContent.trim(),
+            valor: btn.textContent.trim(),
+            destaque: isDestaque
+          });
+        }
+      });
+
+      const largura = 1280;
+      const numEntradas = Math.max(camposEntrada.length, 1);
+      const usarDuasLinhasEntrada = false;
+      const altBlocoEntrada = 88;
+
+      const numSec = Math.max(secundarias.length, 1);
+      const altSecBox = 54 + numSec * 52 + 12;
+      const altDirBox = Math.max(206, altSecBox);
+      const yCorpo = 110 + altBlocoEntrada + 18;
+      const altCorpo = altDirBox;
+      const altura = yCorpo + altCorpo + 44;
+
+      const escala = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = largura * escala;
+      canvas.height = altura * escala;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(escala, escala);
+      ctx.textBaseline = 'alphabetic';
+
+      function textoCentradoY(ctxRef, yCenter) {
+        const m = ctxRef.measureText('Ag09');
+        const ascent = m.actualBoundingBoxAscent || 0;
+        const descent = m.actualBoundingBoxDescent || 0;
+        if (ascent + descent > 0) {
+          return yCenter + (ascent - descent) / 2;
+        }
+        return yCenter + 4;
+      }
+
+      function ajustarFonteTexto(ctxRef, texto, maxWidth, fontBase, minSize) {
+        ctxRef.font = fontBase;
+        if (ctxRef.measureText(texto).width <= maxWidth) return;
+        const match = fontBase.match(/(\d+)(px)/);
+        if (!match) return;
+        let size = parseInt(match[1], 10);
+        while (size > minSize && ctxRef.measureText(texto).width > maxWidth) {
+          size -= 1;
+          ctxRef.font = fontBase.replace(/\d+px/, size + 'px');
+        }
+      }
+
+      // Fundo geral e moldura externa
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, largura, altura);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(12, 12, largura - 24, altura - 24);
+
+      // Cabeçalho escuro estilo Art. 323
+      desenharRoundRect(ctx, 28, 26, largura - 56, 68, 12);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(28, 88, largura - 56, 6);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px Inter, Arial, sans-serif';
+      ctx.textAlign = 'left';
+      const maxTituloW = largura - 340;
+      ajustarFonteTexto(ctx, tituloCard, maxTituloW, 'bold 20px Inter, Arial, sans-serif', 15);
+      ctx.fillText(tituloCard, 48, textoCentradoY(ctx, 51));
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '500 13px Inter, Arial, sans-serif';
+      const dataHoraEmissao = new Date().toLocaleString('pt-BR', {
+        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+      const subLinha = subtituloCard
+        ? `Emitido em: ${dataHoraEmissao}  •  ${subtituloCard}`
+        : `Emitido em: ${dataHoraEmissao}  •  Faturamento de Consumo`;
+      ajustarFonteTexto(ctx, subLinha, maxTituloW, '500 13px Inter, Arial, sans-serif', 11);
+      ctx.fillText(subLinha, 48, textoCentradoY(ctx, 74));
+
+      // Badge IN à direita
+      const textoNota = inVal ? `IN: ${inVal}` : 'FATURAMENTO';
+      ctx.font = 'bold 15px monospace';
+      const larguraBadgeNota = Math.max(190, ctx.measureText(textoNota).width + 34);
+      desenharRoundRect(ctx, largura - 48 - larguraBadgeNota, 39, larguraBadgeNota, 38, 8);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 15px monospace';
+      ctx.fillText(textoNota, largura - 48 - larguraBadgeNota / 2, textoCentradoY(ctx, 58));
+
+      // Faixa superior de Dados de Entrada
+      const yEntradas = 110;
+      desenharRoundRect(ctx, 28, yEntradas, largura - 56, altBlocoEntrada, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0284C7';
+      ctx.fillRect(29, yEntradas + 1, largura - 58, 30);
+      ctx.strokeStyle = '#0369a1';
+      ctx.beginPath();
+      ctx.moveTo(29, yEntradas + 31);
+      ctx.lineTo(largura - 29, yEntradas + 31);
+      ctx.stroke();
+
+      const colsPorLinha = usarDuasLinhasEntrada ? 3 : numEntradas;
+      const largColEntrada = (largura - 56) / colsPorLinha;
+      const altSubFaixa = usarDuasLinhasEntrada ? 62 : 56;
+
+      camposEntrada.forEach((campo, idx) => {
+        const linhaIdx = usarDuasLinhasEntrada ? Math.floor(idx / colsPorLinha) : 0;
+        const colIdx = usarDuasLinhasEntrada ? (idx % colsPorLinha) : idx;
+        const itensNestaLinha = usarDuasLinhasEntrada
+          ? Math.min(colsPorLinha, numEntradas - linhaIdx * colsPorLinha)
+          : numEntradas;
+        const largAtualCol = (largura - 56) / itensNestaLinha;
+        const xCol = 28 + colIdx * largAtualCol;
+        const yBaseLinha = (yEntradas + 31) + linhaIdx * altSubFaixa;
+
+        if (colIdx > 0) {
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.moveTo(xCol, yBaseLinha);
+          ctx.lineTo(xCol, yBaseLinha + altSubFaixa);
+          ctx.stroke();
+        }
+        if (usarDuasLinhasEntrada && linhaIdx > 0) {
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.moveTo(28, yBaseLinha);
+          ctx.lineTo(largura - 28, yBaseLinha);
+          ctx.stroke();
+        }
+
+        const pillW = Math.min(114, largAtualCol * 0.44);
+        const pillH = 36;
+        const xPill = xCol + largAtualCol - pillW - 10;
+        const yPill = yBaseLinha + (altSubFaixa - pillH) / 2;
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px Inter, Arial, sans-serif';
+        ctx.textAlign = 'left';
+        const maxLblW = Math.max(64, xPill - xCol - 18);
+        ajustarFonteTexto(ctx, campo.label.toUpperCase(), maxLblW, 'bold 11px Inter, Arial, sans-serif', 9);
+        ctx.fillText(campo.label.toUpperCase(), xCol + 10, textoCentradoY(ctx, yBaseLinha + altSubFaixa / 2));
+
+        desenharRoundRect(ctx, xPill, yPill, pillW, pillH, 7);
+        ctx.fillStyle = '#fef9c3';
+        ctx.fill();
+        ctx.strokeStyle = '#fcd34d';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 14.5px monospace';
+        ctx.textAlign = 'center';
+        ajustarFonteTexto(ctx, campo.valor, pillW - 10, 'bold 14.5px monospace', 11);
+        ctx.fillText(campo.valor, xPill + pillW / 2, textoCentradoY(ctx, yPill + pillH / 2));
+      });
+
+      // Coluna Esquerda: Detalhamento / Resumo
+      const xEsq = 28;
+      const largEsq = 610;
+      desenharRoundRect(ctx, xEsq, yCorpo, largEsq, altCorpo, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0284C7';
+      ctx.fillRect(xEsq + 1, yCorpo + 1, largEsq - 2, 36);
+      ctx.strokeStyle = '#0369a1';
+      ctx.beginPath();
+      ctx.moveTo(xEsq + 1, yCorpo + 37);
+      ctx.lineTo(xEsq + largEsq - 1, yCorpo + 37);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('MEMÓRIA DE CÁLCULO E VARIÁVEIS', xEsq + largEsq / 2, textoCentradoY(ctx, yCorpo + 19));
+
+      let yRow = yCorpo + 37;
+      const altRow = 48;
+      secundarias.forEach((sec) => {
+        if (sec.destaque) {
+          ctx.fillStyle = '#f0f9ff';
+          ctx.fillRect(xEsq + 1, yRow, largEsq - 2, altRow);
+        }
+
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(xEsq, yRow + altRow);
+        ctx.lineTo(xEsq + largEsq, yRow + altRow);
+        ctx.stroke();
+
+        ctx.fillStyle = sec.destaque ? '#0c4a6e' : '#1e293b';
+        ctx.font = sec.destaque ? 'bold 14px Inter, Arial, sans-serif' : '600 14px Inter, Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ajustarFonteTexto(ctx, sec.label, largEsq - 155, ctx.font, 11.5);
+        ctx.fillText(sec.label, xEsq + 18, textoCentradoY(ctx, yRow + altRow / 2));
+
+        desenharRoundRect(ctx, xEsq + largEsq - 126, yRow + 8, 110, 32, 7);
+        ctx.fillStyle = sec.destaque ? '#e0f2fe' : '#f1f5f9';
+        ctx.fill();
+        ctx.strokeStyle = sec.destaque ? '#7dd3fc' : '#cbd5e1';
+        ctx.stroke();
+
+        ctx.fillStyle = sec.destaque ? '#0369a1' : '#0f172a';
+        ctx.font = 'bold 16px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(sec.valor, xEsq + largEsq - 71, textoCentradoY(ctx, yRow + altRow / 2));
+
+        yRow += altRow;
+      });
+
+      // Coluna Direita: Resultado Principal em destaque
+      const xDir = 658;
+      const largDir = largura - xDir - 28;
+
+      desenharRoundRect(ctx, xDir, yCorpo, largDir, altCorpo, 10);
+      ctx.fillStyle = '#ecfdf5';
+      ctx.fill();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#059669';
+      ctx.fillRect(xDir + 1, yCorpo + 1, largDir - 2, 36);
+      ctx.strokeStyle = '#047857';
+      ctx.beginPath();
+      ctx.moveTo(xDir + 1, yCorpo + 37);
+      ctx.lineTo(xDir + largDir - 1, yCorpo + 37);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('RESULTADO PRINCIPAL', xDir + largDir / 2, textoCentradoY(ctx, yCorpo + 19));
+
+      const yCentroCardDir = yCorpo + 37 + (altCorpo - 37) / 2;
+      ctx.fillStyle = '#064e3b';
+      ctx.font = 'bold 16px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      const yLblRes = valorExato ? yCentroCardDir - 54 : yCentroCardDir - 46;
+      ajustarFonteTexto(ctx, labelPrincipal, largDir - 36, 'bold 16px Inter, Arial, sans-serif', 12.5);
+      ctx.fillText(labelPrincipal, xDir + largDir / 2, textoCentradoY(ctx, yLblRes));
+
+      const boxResW = largDir - 44;
+      const boxResH = 64;
+      const xBoxRes = xDir + 22;
+      const yBoxRes = valorExato ? yCentroCardDir - 34 : yCentroCardDir - 24;
+
+      desenharRoundRect(ctx, xBoxRes, yBoxRes, boxResW, boxResH, 10);
+      ctx.fillStyle = '#d1fae5';
+      ctx.fill();
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 28px monospace';
+      ctx.textAlign = 'center';
+      ajustarFonteTexto(ctx, valorPrincipal, boxResW - 20, 'bold 28px monospace', 18);
+      ctx.fillText(valorPrincipal, xBoxRes + boxResW / 2, textoCentradoY(ctx, yBoxRes + boxResH / 2));
+
+      if (valorExato) {
+        const yExatoPill = yBoxRes + boxResH + 14;
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 13px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Valor exato: ${valorExato}`, xDir + largDir / 2, textoCentradoY(ctx, yExatoPill + 10));
+      }
+
+      // Rodapé padrão
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 11px Inter, Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('Documento gerado pela Calculadora Operacional — Pronto para anexo no SAP', largura - 28, textoCentradoY(ctx, altura - 18));
+
+      const slug = inVal ? '_' + inVal.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') : '';
+      const nomeArquivo = `${prefixoArquivo}${slug}_${new Date().toISOString().slice(0,10)}.png`;
+
+      if (canvas.toBlob) {
+        canvas.toBlob((blob) => {
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            dispararDownload(url, nomeArquivo, true);
+          } else {
+            dispararDownload(canvas.toDataURL('image/png'), nomeArquivo, false);
+          }
+          mostrarToast('Imagem baixada com sucesso!');
+        }, 'image/png', 1.0);
+      } else {
+        dispararDownload(canvas.toDataURL('image/png'), nomeArquivo, false);
+        mostrarToast('Imagem baixada com sucesso!');
+      }
+    }
+
+    function exportarCardPNG(cardId, prefixoArquivo, inputInId) {
+      desenharCardPadraoCanvas(cardId, prefixoArquivo, inputInId);
+    }
+
+    function aplicarMascaraMilharInput(inputEl, permitirVazio = true) {
+      const valorAnterior = inputEl.value;
+      const posCursor = inputEl.selectionStart ?? valorAnterior.length;
+      const digitosAntesCursor = valorAnterior.slice(0, posCursor).replace(/\D/g, '').length;
+
+      let formatado = formatarMilharString(valorAnterior);
+      if (!formatado && !permitirVazio) formatado = '0';
+      inputEl.value = formatado;
+
+      if (document.activeElement === inputEl) {
+        let novaPos = 0, digitosContados = 0;
+        while (novaPos < formatado.length && digitosContados < digitosAntesCursor) {
+          if (/\d/.test(formatado[novaPos])) digitosContados++;
+          novaPos++;
+        }
+        inputEl.setSelectionRange(novaPos, novaPos);
+      }
+    }
+
+    function parseDataISO(strData) {
+      if (!strData) return null;
+      const partes = strData.split('-');
+      if (partes.length !== 3) return null;
+      const dt = new Date(Date.UTC(parseInt(partes[0], 10), parseInt(partes[1], 10) - 1, parseInt(partes[2], 10), 12, 0, 0));
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function formatarDataPlanilha(dateObj) {
+      if (!dateObj || isNaN(dateObj.getTime())) return '--.--.----';
+      const dia = String(dateObj.getUTCDate()).padStart(2, '0');
+      const mes = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+      const ano = dateObj.getUTCFullYear();
+      return `${dia}.${mes}.${ano}`;
+    }
+
+    let estadoAtual = {};
+
+    function recalcular() {
+      const strDataUltima = document.getElementById('dataUltimaLeitura').value;
+      const ultimaLeitura = extrairInteiroMilhar(document.getElementById('ultimaLeitura').value);
+      const strDataAtual = document.getElementById('dataLeituraAtual').value;
+      const leituraAtual = extrairInteiroMilhar(document.getElementById('leituraAtual').value);
+      const diasCicloAtual = parseFloat(document.getElementById('diasCicloAtual').value) || 0;
+      const kwhFaturado = extrairInteiroMilhar(document.getElementById('kwhFaturado').value);
+      const numeroNotaIN = (document.getElementById('numeroNotaIN')?.value || '').trim();
+
+      const dtUltima = parseDataISO(strDataUltima);
+      const dtAtual = parseDataISO(strDataAtual);
+
+      const alertaBox = document.getElementById('alertaValidacao');
+      const alertaTexto = document.getElementById('textoAlertaValidacao');
+      let mensagensErro = [];
+
+      let D8 = 0;
+      if (dtUltima && dtAtual) {
+        const diffMs = dtAtual.getTime() - dtUltima.getTime();
+        D8 = Math.round(diffMs / 86400000);
+        if (D8 <= 0) {
+          mensagensErro.push('A "Data leitura atual" deve ser posterior à "Data última leitura real".');
+        }
+      }
+
+      if (leituraAtual < ultimaLeitura) {
+        mensagensErro.push('A "Leitura atual" está menor que a "Última leitura".');
+      }
+
+      if (mensagensErro.length > 0) {
+        alertaTexto.textContent = mensagensErro.join(' ');
+        alertaBox.classList.remove('hidden');
+      } else {
+        alertaBox.classList.add('hidden');
+      }
+
+      const D9 = leituraAtual - ultimaLeitura;
+      const D10 = D8 > 0 ? (D9 / D8) : 0;
+      const D11 = D10 * diasCicloAtual;
+      const D12 = Math.trunc(D9 - D11 - kwhFaturado);
+      const B13 = D12 < 0 ? 'diferença negativa' : '';
+      const B14 = D12 > 0 ? 'diferença positiva' : '';
+      const D15 = (D12 > 0 && D8 > 0) ? (D12 / D8) : 0;
+
+      let D16 = 0;
+      if (D12 > 0) {
+        D16 = D8 > 90 ? (D15 * 90) : (D15 * D8);
+      }
+
+      const D18 = D11 + D16;
+      const D24 = Math.round(D18);
+      const D23 = Math.round(leituraAtual);
+      const D22 = Math.round(leituraAtual - D18);
+
+      const H24 = Math.round(D11);
+      const H23 = Math.round(leituraAtual);
+      const H22 = Math.round(H23 - H24);
+
+      let G10 = '--.--.----', K10 = '--.--.----';
+      if (dtAtual) {
+        const dtAnteriorEventual = new Date(dtAtual.getTime() - (30 * 86400000));
+        G10 = formatarDataPlanilha(dtAnteriorEventual);
+        K10 = formatarDataPlanilha(dtAtual);
+      }
+      const O10 = Math.round(D16);
+      const M10 = Math.round(leituraAtual);
+      const I10 = Math.round(M10 - O10);
+
+      document.getElementById('val_D8').textContent = formatarInteiro(D8);
+      document.getElementById('val_D9').textContent = formatarInteiro(D9);
+      document.getElementById('val_D10').textContent = formatarDecimal(D10);
+      document.getElementById('val_D11').textContent = formatarInteiro(D11);
+      document.getElementById('val_D12').textContent = formatarInteiro(D12);
+
+      const elB13 = document.getElementById('val_B13');
+      const rowIV = document.getElementById('row_IV');
+      if (B13) {
+        elB13.textContent = B13;
+        elB13.className = 'col-span-10 pl-3 font-bold text-rose-700';
+        rowIV.className = 'grid grid-cols-12 items-center px-4 py-2 transition bg-rose-50/70';
+      } else {
+        elB13.textContent = '—';
+        elB13.className = 'col-span-10 pl-3 font-semibold text-slate-300';
+        rowIV.className = 'grid grid-cols-12 items-center px-4 py-2 transition bg-slate-50/30';
+      }
+
+      const elB14 = document.getElementById('val_B14');
+      const rowV = document.getElementById('row_V');
+      if (B14) {
+        elB14.textContent = B14;
+        elB14.className = 'col-span-10 pl-3 font-bold text-amber-800';
+        rowV.className = 'grid grid-cols-12 items-center px-4 py-2 transition bg-amber-50/70';
+      } else {
+        elB14.textContent = '—';
+        elB14.className = 'col-span-10 pl-3 font-semibold text-slate-300';
+        rowV.className = 'grid grid-cols-12 items-center px-4 py-2 transition bg-slate-50/30';
+      }
+
+      document.getElementById('val_D15').textContent = formatarDecimal(D15);
+      document.getElementById('val_D16').textContent = formatarInteiro(D16);
+      document.getElementById('val_D18').textContent = formatarInteiro(D18);
+
+      document.getElementById('val_G10').textContent = G10;
+      document.getElementById('val_I10').textContent = formatarInteiro(I10);
+      document.getElementById('val_K10').textContent = K10;
+      document.getElementById('val_M10').textContent = formatarInteiro(M10);
+      document.getElementById('val_O10').textContent = formatarInteiro(O10);
+
+      document.getElementById('val_D22').textContent = formatarInteiro(D22);
+      document.getElementById('val_D23').textContent = formatarInteiro(D23);
+      document.getElementById('val_D24').textContent = formatarInteiro(D24);
+
+      document.getElementById('val_H22').textContent = formatarInteiro(H22);
+      document.getElementById('val_H23').textContent = formatarInteiro(H23);
+      document.getElementById('val_H24').textContent = formatarInteiro(H24);
+
+      estadoAtual = {
+        numeroNotaIN,
+        dataUltima: dtUltima ? formatarDataPlanilha(dtUltima) : '--',
+        ultimaLeitura: formatarInteiro(ultimaLeitura),
+        dataAtual: dtAtual ? formatarDataPlanilha(dtAtual) : '--',
+        leituraAtual: formatarInteiro(leituraAtual),
+        diasCicloAtual: formatarInteiro(diasCicloAtual),
+        kwhFaturado: formatarInteiro(kwhFaturado),
+        D8: formatarInteiro(D8),
+        D9: formatarInteiro(D9),
+        D10: formatarDecimal(D10),
+        D11: formatarInteiro(D11),
+        D12: formatarInteiro(D12),
+        D15: formatarDecimal(D15),
+        D16: formatarInteiro(D16),
+        D18: formatarInteiro(D18),
+        D22: formatarInteiro(D22),
+        D23: formatarInteiro(D23),
+        D24: formatarInteiro(D24),
+        H22: formatarInteiro(H22),
+        H23: formatarInteiro(H23),
+        H24: formatarInteiro(H24),
+        G10,
+        I10: formatarInteiro(I10),
+        K10,
+        M10: formatarInteiro(M10),
+        O10: formatarInteiro(O10)
+      };
+    }
+
+    function desenharRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function baixarImagemResumo(formato) {
+      recalcular();
+      const s = estadoAtual;
+      const tipo = formato === 'jpg' ? 'jpg' : 'png';
+      const mimeType = tipo === 'jpg' ? 'image/jpeg' : 'image/png';
+
+      const largura = 1140;
+      const altura = 790;
+      const escala = 2;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = largura * escala;
+      canvas.height = altura * escala;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(escala, escala);
+      ctx.textBaseline = 'alphabetic';
+
+      function textoCentradoY(ctxRef, yCenter) {
+        const m = ctxRef.measureText('Ag09');
+        const ascent = m.actualBoundingBoxAscent || 0;
+        const descent = m.actualBoundingBoxDescent || 0;
+        if (ascent + descent > 0) {
+          return yCenter + (ascent - descent) / 2;
+        }
+        return yCenter + 4;
+      }
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, largura, altura);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(12, 12, largura - 24, altura - 24);
+
+      desenharRoundRect(ctx, 28, 26, largura - 56, 68, 12);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(28, 88, largura - 56, 6);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 21px Inter, Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('MEMÓRIA DE CÁLCULO DO ACÚMULO DE CONSUMO - ART. 323', 48, textoCentradoY(ctx, 52));
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '500 13px Inter, Arial, sans-serif';
+      const dataHoraEmissao = new Date().toLocaleString('pt-BR', {
+        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+      ctx.fillText(`Emitido em: ${dataHoraEmissao}  •  Faturamento / Irregularidade de Consumo`, 48, textoCentradoY(ctx, 75));
+
+      const textoNota = s.numeroNotaIN ? `IN: ${s.numeroNotaIN}` : 'ART. 323 - ANEEL';
+      ctx.font = 'bold 15px monospace';
+      const larguraBadgeNota = Math.max(210, ctx.measureText(textoNota).width + 34);
+      desenharRoundRect(ctx, largura - 48 - larguraBadgeNota, 39, larguraBadgeNota, 38, 8);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.fillText(textoNota, largura - 48 - larguraBadgeNota / 2, textoCentradoY(ctx, 58));
+
+      const yEntradas = 110;
+      desenharRoundRect(ctx, 28, yEntradas, largura - 56, 86, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0284C7';
+      ctx.fillRect(29, yEntradas + 1, largura - 58, 30);
+      ctx.strokeStyle = '#0369a1';
+      ctx.beginPath();
+      ctx.moveTo(29, yEntradas + 31);
+      ctx.lineTo(largura - 29, yEntradas + 31);
+      ctx.stroke();
+
+      const colunasEntrada = [
+        { titulo: 'Data última leitura', valor: s.dataUltima },
+        { titulo: 'Última leitura', valor: s.ultimaLeitura },
+        { titulo: 'Data leitura atual', valor: s.dataAtual },
+        { titulo: 'Leitura atual', valor: s.leituraAtual },
+        { titulo: 'Dias Ciclo Atual', valor: s.diasCicloAtual },
+        { titulo: 'kWh Faturado', valor: s.kwhFaturado }
+      ];
+      const largColEntrada = (largura - 56) / colunasEntrada.length;
+
+      colunasEntrada.forEach((col, i) => {
+        const xCol = 28 + i * largColEntrada;
+        if (i > 0) {
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.moveTo(xCol, yEntradas);
+          ctx.lineTo(xCol, yEntradas + 86);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(col.titulo, xCol + largColEntrada / 2, textoCentradoY(ctx, yEntradas + 15.5));
+
+        ctx.fillStyle = '#fef9c3';
+        ctx.fillRect(xCol + 6, yEntradas + 37, largColEntrada - 12, 41);
+        ctx.strokeStyle = '#fcd34d';
+        ctx.strokeRect(xCol + 6, yEntradas + 37, largColEntrada - 12, 41);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 17px monospace';
+        ctx.fillText(col.valor, xCol + largColEntrada / 2, textoCentradoY(ctx, yEntradas + 57.5));
+      });
+
+      const xEsq = 28;
+      const yCorpo = 214;
+      const largEsq = 450;
+      const altEsq = 532;
+
+      desenharRoundRect(ctx, xEsq, yCorpo, largEsq, altEsq, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0284C7';
+      ctx.fillRect(xEsq + 1, yCorpo + 1, largEsq - 2, 36);
+      ctx.strokeStyle = '#0369a1';
+      ctx.beginPath();
+      ctx.moveTo(xEsq + 1, yCorpo + 37);
+      ctx.lineTo(xEsq + largEsq - 1, yCorpo + 37);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 15px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('RESUMO DO CÁLCULO', xEsq + largEsq / 2, textoCentradoY(ctx, yCorpo + 19));
+
+      const linhasResumo = [
+        { item: 'I', desc: 'nº de dias entre leituras', val: s.D8, destaque: 'normal' },
+        { item: '—', desc: 'consumo entre leituras', val: s.D9, destaque: 'normal' },
+        { item: '—', desc: 'consumo médio (diário)', val: s.D10, destaque: 'normal' },
+        { item: 'II', desc: 'consumo do mês', val: s.D11, destaque: 'verde' },
+        { item: 'III', desc: 'diferença consumo', val: s.D12, destaque: 'normal' },
+        { item: 'IV', desc: Number(String(s.D12).replace(/\./g, '')) < 0 ? 'diferença negativa' : '—', val: '', destaque: 'texto_neg' },
+        { item: 'V', desc: Number(String(s.D12).replace(/\./g, '')) > 0 ? 'diferença positiva' : '—', val: '', destaque: 'texto_pos' },
+        { item: 'a)', desc: 'consumo médio período', val: s.D15, destaque: 'normal' },
+        { item: 'b)', desc: 'valor devido 90 dias', val: s.D16, destaque: 'verde' }
+      ];
+
+      let yLinha = yCorpo + 37;
+      const altLinha = 48;
+
+      linhasResumo.forEach((l) => {
+        if (l.destaque === 'verde') {
+          ctx.fillStyle = '#ecfdf5';
+          ctx.fillRect(xEsq + 1, yLinha, largEsq - 2, altLinha);
+        } else if (l.destaque === 'texto_pos' && l.desc !== '—') {
+          ctx.fillStyle = '#fffbeb';
+          ctx.fillRect(xEsq + 1, yLinha, largEsq - 2, altLinha);
+        }
+
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(xEsq, yLinha + altLinha);
+        ctx.lineTo(xEsq + largEsq, yLinha + altLinha);
+        ctx.moveTo(xEsq + 54, yLinha);
+        ctx.lineTo(xEsq + 54, yLinha + altLinha);
+        ctx.stroke();
+
+        ctx.fillStyle = l.destaque === 'verde' ? '#065f46' : '#475569';
+        ctx.font = 'bold 14px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(l.item, xEsq + 27, textoCentradoY(ctx, yLinha + altLinha / 2));
+
+        ctx.textAlign = 'left';
+        if (l.destaque === 'texto_pos' && l.desc !== '—') {
+          ctx.fillStyle = '#92400e';
+          ctx.font = 'bold 14px Inter, Arial, sans-serif';
+        } else if (l.destaque === 'texto_neg' && l.desc !== '—') {
+          ctx.fillStyle = '#be123c';
+          ctx.font = 'bold 14px Inter, Arial, sans-serif';
+        } else {
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '600 14px Inter, Arial, sans-serif';
+        }
+        ctx.fillText(l.desc, xEsq + 68, textoCentradoY(ctx, yLinha + altLinha / 2));
+
+        if (l.val !== '') {
+          if (l.destaque === 'verde') {
+            desenharRoundRect(ctx, xEsq + largEsq - 126, yLinha + 8, 110, 32, 7);
+            ctx.fillStyle = '#059669';
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+          } else {
+            desenharRoundRect(ctx, xEsq + largEsq - 126, yLinha + 8, 110, 32, 7);
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fill();
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+          }
+          ctx.font = 'bold 16px monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(l.val, xEsq + largEsq - 26, textoCentradoY(ctx, yLinha + altLinha / 2));
+        }
+
+        yLinha += altLinha;
+      });
+
+      const altRodapeEsq = altEsq - (yLinha - yCorpo) - 1;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(xEsq + 1, yLinha, largEsq - 2, altRodapeEsq);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 14px Inter, Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('VALOR DO CONSUMO DO MÊS ==>', xEsq + 18, textoCentradoY(ctx, yLinha + altRodapeEsq / 2));
+
+      desenharRoundRect(ctx, xEsq + largEsq - 132, yLinha + 12, 116, 38, 8);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 19px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(s.D18, xEsq + largEsq - 26, textoCentradoY(ctx, yLinha + 31));
+
+      const xDir = 498;
+      const largDir = largura - xDir - 28;
+      const yEventual = yCorpo;
+
+      desenharRoundRect(ctx, xDir, yEventual, largDir, 128, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.fillStyle = '#0284C7';
+      ctx.fillRect(xDir + 1, yEventual + 1, largDir - 2, 34);
+      ctx.strokeStyle = '#0369a1';
+      ctx.beginPath();
+      ctx.moveTo(xDir + 1, yEventual + 35);
+      ctx.lineTo(xDir + largDir - 1, yEventual + 35);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 15px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('INFORMAÇÃO FATURA COMPLEMENTAR', xDir + largDir / 2, textoCentradoY(ctx, yEventual + 18));
+
+      const colsEventual = [
+        { titulo: 'Data Anterior', val: s.G10, verde: false },
+        { titulo: 'Leitura Anterior', val: s.I10, verde: false },
+        { titulo: 'Data Atual', val: s.K10, verde: false },
+        { titulo: 'Leitura Atual', val: s.M10, verde: false },
+        { titulo: 'Consumo', val: s.O10, verde: true }
+      ];
+      const largColEv = (largDir - 24) / colsEventual.length;
+
+      colsEventual.forEach((c, idx) => {
+        const bx = xDir + 12 + idx * largColEv;
+        const by = yEventual + 44;
+        const bw = largColEv - 8;
+
+        desenharRoundRect(ctx, bx, by, bw, 72, 7);
+        ctx.fillStyle = c.verde ? '#ecfdf5' : '#f8fafc';
+        ctx.fill();
+        ctx.strokeStyle = c.verde ? '#10b981' : '#bae6fd';
+        ctx.stroke();
+
+        ctx.fillStyle = c.verde ? '#047857' : '#0369a1';
+        ctx.fillRect(bx + 1, by + 1, bw - 2, 26);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(c.titulo, bx + bw / 2, textoCentradoY(ctx, by + 14));
+
+        ctx.fillStyle = c.verde ? '#064e3b' : '#0f172a';
+        ctx.font = 'bold 15px monospace';
+        ctx.fillText(c.val, bx + bw / 2, textoCentradoY(ctx, by + 49.5));
+      });
+
+      const yEG = yEventual + 148;
+      const largEG = (largDir - 16) / 2;
+      const altEG = (yCorpo + altEsq) - yEG;
+
+      function desenharBlocoEG(xBox, tituloTopo, subtitulo, corSubtitulo, corFundo, linhasDados) {
+        desenharRoundRect(ctx, xBox, yEG, largEG, altEG, 10);
+        ctx.fillStyle = corFundo;
+        ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(xBox + 1, yEG + 1, largEG - 2, 32);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(tituloTopo, xBox + largEG / 2, textoCentradoY(ctx, yEG + 17));
+
+        ctx.fillStyle = corSubtitulo;
+        ctx.fillRect(xBox + 1, yEG + 33, largEG - 2, 34);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11.5px Inter, Arial, sans-serif';
+        ctx.fillText(subtitulo, xBox + largEG / 2, textoCentradoY(ctx, yEG + 50));
+
+        let yItem = yEG + 84;
+        linhasDados.forEach((item) => {
+          desenharRoundRect(ctx, xBox + 14, yItem, largEG - 28, 76, 9);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#bae6fd';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 14px Inter, Arial, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(item.label, xBox + 26, textoCentradoY(ctx, yItem + 38));
+
+          desenharRoundRect(ctx, xBox + largEG - 122, yItem + 17, 96, 42, 7);
+          ctx.fillStyle = item.destaqueAmarelo ? '#fde047' : '#f1f5f9';
+          ctx.fill();
+          ctx.strokeStyle = item.destaqueAmarelo ? '#facc15' : '#cbd5e1';
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 18px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(item.valor, xBox + largEG - 74, textoCentradoY(ctx, yItem + 38));
+
+          yItem += 96;
+        });
+      }
+
+      desenharBlocoEG(
+        xDir,
+        'DADOS PARA FATURAMENTO',
+        'AJUSTE COLETIVA - EG 42 - CONSUMO DO MÊS + 90 DIAS',
+        '#4D7C90',
+        '#F0F9FF',
+        [
+          { label: 'Leitura anterior fatura', valor: s.D22 },
+          { label: 'Leitura atual fatura', valor: s.D23 },
+          { label: 'Consumo', valor: s.D24, destaqueAmarelo: true }
+        ]
+      );
+
+      desenharBlocoEG(
+        xDir + largEG + 16,
+        'DADOS PARA FATURAMENTO',
+        'AJUSTE LEITURA - EG 42 - 30 DIAS',
+        '#944746',
+        '#F0F9FF',
+        [
+          { label: 'Leitura anterior fatura', valor: s.H22 },
+          { label: 'Leitura atual fatura', valor: s.H23 },
+          { label: 'Consumo', valor: s.H24, destaqueAmarelo: true }
+        ]
+      );
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 11px Inter, Arial, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('Documento gerado pela Calculadora Art. 323 — Pronto para anexo no SAP', largura - 28, textoCentradoY(ctx, altura - 22));
+
+      const slugNota = s.numeroNotaIN
+        ? '_' + s.numeroNotaIN.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+        : '';
+      const dataArquivo = s.dataAtual && s.dataAtual !== '--'
+        ? '_' + s.dataAtual.replace(/\./g, '-')
+        : '';
+      const nomeArquivo = `Memoria_Art323${slugNota}${dataArquivo}.${tipo}`;
+
+      const qualidade = tipo === 'jpg' ? 0.95 : 1.0;
+      if (canvas.toBlob) {
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            dispararDownload(canvas.toDataURL(mimeType, qualidade), nomeArquivo, false);
+            mostrarToast(`Imagem ${tipo.toUpperCase()} baixada!`);
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          dispararDownload(url, nomeArquivo, true);
+          mostrarToast(`Imagem ${tipo.toUpperCase()} (${nomeArquivo}) baixada!`);
+        }, mimeType, qualidade);
+      } else {
+        dispararDownload(canvas.toDataURL(mimeType, qualidade), nomeArquivo, false);
+        mostrarToast(`Imagem ${tipo.toUpperCase()} (${nomeArquivo}) baixada!`);
+      }
+    }
+
+    function limparQuadro(containerId, tipo) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      container.querySelectorAll('input').forEach(inp => {
+        if (inp.type === 'date' && inp.closest('.cal-trigger')) return;
+        if (inp.id === 'diasCicloAtual') {
+          inp.value = '30';
+        } else if (inp.id === 'kwhFaturado') {
+          inp.value = '0';
+        } else {
+          inp.value = '';
+        }
+      });
+
+      if (tipo === 'b1') calcB1();
+      else if (tipo === 'b2') calcB2();
+      else if (tipo === 'b3') calcB3();
+      else if (tipo === 'b4') calcB4();
+      else if (tipo === 'acumulo') recalcular();
+
+      mostrarToast('Campos do quadro limpos!');
+    }
+
+    function limparAbaAtual() {
+      const painel = document.getElementById('panel-' + abaAtiva);
+      if (!painel) return;
+
+      painel.querySelectorAll('input').forEach(inp => {
+        if (inp.type === 'date' && inp.closest('.cal-trigger')) return;
+        if (inp.id === 'diasCicloAtual') {
+          inp.value = '30';
+        } else if (inp.id === 'kwhFaturado') {
+          inp.value = '0';
+        } else {
+          inp.value = '';
+        }
+      });
+
+      if (abaAtiva === 'ligacao') {
+        calcB1(); calcB2(); calcB3();
+      } else if (abaAtiva === 'acumulo') {
+        recalcular();
+      } else if (abaAtiva === 'ds') {
+        calcB4();
+      }
+      mostrarToast('Campos da aba atual limpos!');
+    }
+
+    function baixarHtmlOffline() {
+      document.querySelectorAll('input').forEach(inp => {
+        inp.setAttribute('value', inp.value);
+      });
+      const htmlCompleto = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlCompleto], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      dispararDownload(url, 'Calculadora_Faturamento_Completa.html', true);
+      mostrarToast('Arquivo HTML completo baixado com sucesso!');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      calcB1();
+      calcB2();
+      calcB3();
+      calcB4();
+
+      const idsComMascaraMilhar = ['ultimaLeitura', 'leituraAtual', 'kwhFaturado'];
+      idsComMascaraMilhar.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        aplicarMascaraMilharInput(el, id !== 'kwhFaturado');
+        el.addEventListener('input', () => {
+          aplicarMascaraMilharInput(el, true);
+          recalcular();
+        });
+        el.addEventListener('blur', () => {
+          aplicarMascaraMilharInput(el, id !== 'kwhFaturado');
+          recalcular();
+        });
+      });
+
+      const idsOutrosInputs = ['dataUltimaLeitura', 'dataLeituraAtual', 'diasCicloAtual', 'numeroNotaIN'];
+      idsOutrosInputs.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', recalcular);
+          el.addEventListener('change', recalcular);
+        }
+      });
+
+      recalcular();
+    });
+  </script>
+
+</body>
+</html>
